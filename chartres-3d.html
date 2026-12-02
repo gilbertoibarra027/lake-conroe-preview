@@ -3,7 +3,7 @@
 <title>The Chartres · Interactive 3D · The French Quarter on Lake Conroe</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
-<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="modulepreload" href="vendor/three.module.min.js?v=14">
 <style>
 :root{--navy:#0d1b2a;--gold:#c9a45c;--cream:#f4f0e7}
 *{box-sizing:border-box}html,body{height:100%}body{margin:0;background:var(--navy);color:var(--cream);font-family:Inter,Arial,sans-serif;overflow:hidden}
@@ -30,16 +30,16 @@ body.noui header,body.noui .controls,body.noui .hint{display:none}
 @media(max-width:640px){.lbl{padding:3px 6px}.lbl b{font-size:9.5px}.lbl span,.lbl.sm{display:none!important}header{left:12px;right:12px;top:66px;padding:12px 16px}h1{font-size:24px}header p{font-size:11px}.eyebrow{font-size:9px;letter-spacing:2px}.hint{display:none}
 .controls{gap:5px;padding:6px;width:calc(100% - 20px)}button{padding:9px 8px;font-size:11px;flex:1 1 auto;min-height:40px}.sep{display:none}}
 </style>
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js?v=14","three/addons/OrbitControls.js":"./vendor/OrbitControls.js?v=14","three/addons/BufferGeometryUtils.js":"./vendor/BufferGeometryUtils.js?v=14"}}</script>
 </head><body>
 <a href="chartres.html" style="position:fixed;right:20px;top:22px;z-index:4;background:rgba(13,27,42,.88);color:#c9a45c;border:1px solid #c9a45c88;border-radius:6px;padding:10px 14px;font:600 12px Inter,Arial,sans-serif;text-decoration:none">&larr; Back to the Chartres</a>
 <div id="scene" role="img" aria-label="Interactive 3D model of The Chartres home exterior. Drag to orbit, pinch or scroll to zoom."></div>
-<header><div class="eyebrow">The French Quarter · Lake Conroe</div><h1>The Chartres</h1><p>Transitional Spanish · Elevation A · 2,606 sq ft</p></header>
+<header><div class="eyebrow">The French Quarter · Lake Conroe</div><h1>The Chartres</h1><p>Transitional Spanish · Elevation A · 2,735 sq ft</p></header>
 <div class="hint">Drag to orbit · Pinch / scroll to zoom</div>
 <nav class="controls" aria-label="Viewer controls">
 <button data-view="threeq" aria-pressed="true">3/4</button><button data-view="front" aria-pressed="false">Front</button><button data-view="aerial" aria-pressed="false">Aerial</button><button data-view="rear" aria-pressed="false">Rear</button>
 <span class="sep"></span><button id="dusk" aria-pressed="false">Dusk</button><button id="bay3" aria-pressed="true">3-car</button><button id="roof" aria-pressed="false">Remove roof</button><button id="labels" aria-pressed="true" hidden>Labels</button><button id="reset">Reset</button>
 </nav>
 <div id="loading"><div><p>The Chartres</p><small>Loading interactive model…</small></div></div>
-<script type="module" src="chartres-3d.js"></script>
+<script type="module" src="chartres-3d.js?v=14"></script>
 </body></html>

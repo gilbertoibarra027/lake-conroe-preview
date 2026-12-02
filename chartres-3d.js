@@ -1,5 +1,5 @@
-// The Chartres (Plan 7040, Elevation A) — interactive exterior study.
-// Sources: City Design & Plans main-floor sheet dated 11/9/2026 + front render (chartres-hero.webp).
+// The Chartres (Plan 7040, Elevation A) — interactive exterior study (v14).
+// Sources: City Design & Plans construction drawings dated 11/16/2026 (main floor sheet 2 + front renders on sheet 3).
 // Units: 1 = 1 foot. Plan coords: x = feet from LEFT side (as seen from street), y = feet back from the FRONT-most wall.
 // World: X = x - CX, Z = CZ - y  (front faces +Z), Y up.
 import * as THREE from 'three';
@@ -10,6 +10,7 @@ const Q = new URLSearchParams(location.search);
 if (Q.get('ui') === '0') document.body.classList.add('noui');
 const CX = 33.5, CZ = 36.5;
 const W = (x) => x - CX, Zp = (y) => CZ - y;
+const V = '14';
 const mobile = matchMedia('(max-width: 640px)').matches || /Mobi|Android/i.test(navigator.userAgent);
 
 // ---------- renderer / scene ----------
@@ -65,7 +66,7 @@ function blotches(g, w, h, n, color, rmax, alpha) {
 }
 // Stucco: warm cream, light sand-finish texture (render reads #e3d6bf in daylight).
 const stuccoMap = canvasTex(512, 512, (g, w, h) => {
-  g.fillStyle = '#e0d1b8'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#e9dec8'; g.fillRect(0, 0, w, h);
   blotches(g, w, h, 40, 'rgba(190,170,140,A)', 90, 0.10);
   blotches(g, w, h, 30, 'rgba(255,250,238,A)', 80, 0.12);
   speckle(g, w, h, 26000, ['#f6efe1', '#cdbfa6', '#d9cbb2', '#bfae92'], 1, 2.2, 0.45);
@@ -106,9 +107,10 @@ const asphaltMap = canvasTex(256, 256, (g, w, h) => {
 });
 // Lawn: St. Augustine green with alternating mowing stripes (as in the render). Tile = 24 ft.
 const lawnMap = canvasTex(1024, 1024, (g, w, h) => {
-  g.fillStyle = '#4a7e2c'; g.fillRect(0, 0, w, h);
-  g.fillStyle = 'rgba(160,200,90,0.09)'; g.fillRect(0, 0, w / 2, h);
+  g.fillStyle = '#54902f'; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(170,210,100,0.11)'; g.fillRect(0, 0, w / 2, h);
   blotches(g, w, h, 40, 'rgba(40,80,20,A)', 120, 0.18);
+  blotches(g, w, h, 26, 'rgba(190,215,110,A)', 150, 0.10);
   for (let i = 0; i < 60000; i++) {
     const x = rnd() * w, y = rnd() * h, l = 3 + rnd() * 5;
     const s = rnd(); g.strokeStyle = s < 0.33 ? 'rgba(115,170,60,0.55)' : s < 0.66 ? 'rgba(45,95,25,0.55)' : 'rgba(85,140,45,0.5)';
@@ -131,32 +133,46 @@ function woodDraw(base, dark, light) {
   };
 }
 const woodMap = canvasTex(256, 256, woodDraw('#4a3222', '#2a1a10', '#6a4a32'));
-// Garage door (carriage style, dark charcoal; top row of lites, vertical V-groove boards).
+// Garage door (sheet 3 renders): walnut wood-look carriage door, top row of lites, four sections of raised panels, V-grooved grain.
 function garageTex(wFt, hFt, groups) {
   const ppf = 32, w = wFt * ppf, h = hFt * ppf;
   const mk = (emis) => canvasTex(w, h, (g) => {
-    g.fillStyle = emis ? '#000' : '#2f2e2d'; g.fillRect(0, 0, w, h);
+    g.fillStyle = emis ? '#000' : '#5c3a21'; g.fillRect(0, 0, w, h);
     if (!emis) {
-      for (let x = 0; x < w; x += ppf * 0.5) { g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(x, 0, 2, h); g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(x + 2, 0, 1, h); }
-      for (let s = 1; s < 4; s++) { g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, s * h / 4 - 1, w, 3); }
-      g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6);
-      g.lineWidth = 4; for (let k = 0; k < groups; k++) { const x0 = (k + 0.5) * w / groups; g.beginPath(); g.moveTo(x0, h * 0.27); g.lineTo(x0, h); g.stroke(); }
+      for (let i = 0; i < w / 1.6; i++) { // wood grain
+        g.strokeStyle = rnd() < 0.5 ? '#2c190d' : '#8a5a36'; g.globalAlpha = 0.14 + rnd() * 0.22; g.lineWidth = 0.6 + rnd() * 1.3;
+        const x = rnd() * w, a = rnd() * 6; g.beginPath(); g.moveTo(x, 0); for (let y = 0; y <= h; y += 12) g.lineTo(x + Math.sin(y * 0.03 + a) * 1.6, y); g.stroke();
+      }
+      g.globalAlpha = 1;
+      const rows = 4, rh = h / rows, cols = groups * 2;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) { // raised panel per section/column (top row is the lite row)
+          if (r === 0) continue;
+          const x0 = c * w / cols + 9, pw = w / cols - 18, y0 = r * rh + 9, ph = rh - 18;
+          g.fillStyle = 'rgba(0,0,0,0.38)'; g.fillRect(x0 - 2, y0 - 2, pw + 4, ph + 4);
+          const tone = 0.9 + rnd() * 0.2; g.fillStyle = `rgba(${(120 * tone) | 0},${(78 * tone) | 0},${(44 * tone) | 0},0.35)`; g.fillRect(x0 + 3, y0 + 3, pw - 6, ph - 6);
+          g.fillStyle = 'rgba(255,225,180,0.10)'; g.fillRect(x0 + 3, y0 + 3, pw - 6, 2); g.fillRect(x0 + 3, y0 + 3, 2, ph - 6);
+        }
+        g.fillStyle = 'rgba(15,8,3,0.7)'; g.fillRect(0, r * rh - 1, w, 4); g.fillStyle = 'rgba(255,220,170,0.12)'; g.fillRect(0, r * rh + 3, w, 1.5);
+      }
+      for (let c = 1; c < cols; c++) { g.fillStyle = 'rgba(15,8,3,0.55)'; g.fillRect(c * w / cols - 1, 0, 3, h); }
+      g.strokeStyle = 'rgba(20,10,4,0.75)'; g.lineWidth = 7; g.strokeRect(3, 3, w - 6, h - 6);
     }
-    const top = h * 0.07, wh = h * 0.16, gw = w / groups;
+    const top = h * 0.065, wh = h * 0.15, gw = w / groups;
     for (let k = 0; k < groups; k++) {
-      const gx = k * gw + gw * 0.08, ww = gw * 0.84;
-      if (!emis) { g.fillStyle = '#1b1b1b'; g.fillRect(gx - 4, top - 4, ww + 8, wh + 8); }
-      for (let p = 0; p < 4; p++) {
-        const px = gx + p * ww / 4 + 3, pw = ww / 4 - 6;
+      const gx = k * gw + gw * 0.06, ww = gw * 0.88;
+      if (!emis) { g.fillStyle = '#2a1a0e'; g.fillRect(gx - 4, top - 4, ww + 8, wh + 8); }
+      for (let q = 0; q < 4; q++) {
+        const px = gx + q * ww / 4 + 3, pw = ww / 4 - 6;
         if (emis) { const gr = g.createLinearGradient(0, top, 0, top + wh); gr.addColorStop(0, '#ffd9a0'); gr.addColorStop(1, '#b07a40'); g.fillStyle = gr; }
-        else g.fillStyle = '#4a5560';
+        else { const gr = g.createLinearGradient(0, top, 0, top + wh); gr.addColorStop(0, '#6c7a86'); gr.addColorStop(1, '#3d4852'); g.fillStyle = gr; }
         g.fillRect(px, top + 3, pw, wh - 6);
       }
     }
   });
   return {map: mk(false), emis: mk(true)};
 }
-const gdoor2 = garageTex(16, 8, 4), gdoor3 = garageTex(8, 7, 2);
+const gdoor2 = garageTex(18, 8, 4), gdoor3 = garageTex(8, 7, 2);
 const doorTex = (() => {
   const w = 112, h = 256;
   const map = canvasTex(w, h, (g) => {
@@ -205,7 +221,7 @@ function tiled(t, ft) { const c = t.clone(); c.repeat.set(1 / ft, 1 / ft); c.nee
 // ---------- materials ----------
 const M = {
   stucco: new THREE.MeshStandardMaterial({map: tiled(stuccoMap, 7), bumpMap: tiled(stuccoBump, 3), bumpScale: 0.6, roughness: 0.93}),
-  trimStucco: new THREE.MeshStandardMaterial({color: '#efe6d4', map: tiled(stuccoMap, 7), bumpMap: tiled(stuccoBump, 3), bumpScale: 0.4, roughness: 0.9}),
+  trimStucco: new THREE.MeshStandardMaterial({color: '#f4eddf', map: tiled(stuccoMap, 7), bumpMap: tiled(stuccoBump, 3), bumpScale: 0.4, roughness: 0.9}),
   base: new THREE.MeshStandardMaterial({color: '#d8d4cb', roughness: 0.85, map: tiled(concreteMap, 6)}),
   roof: new THREE.MeshStandardMaterial({map: tiled(shingleMap, 3.4), bumpMap: tiled(shingleBump, 3.4), bumpScale: 1.6, roughness: 0.92}),
   ridge: new THREE.MeshStandardMaterial({color: '#55585c', roughness: 0.9, map: tiled(shingleMap, 3.4)}),
@@ -214,10 +230,10 @@ const M = {
   corbel: new THREE.MeshStandardMaterial({map: tiled(woodMap, 3), color: '#8a7060', roughness: 0.75}),
   frame: new THREE.MeshStandardMaterial({color: '#1b1c1e', roughness: 0.45, metalness: 0.3}),
   glass: new THREE.MeshStandardMaterial({color: '#56636e', roughness: 0.06, metalness: 0.35, envMapIntensity: 1.3, emissive: '#000000', emissiveMap: glowTex}),
-  shutter: new THREE.MeshStandardMaterial({map: tiled(woodMap, 4), color: '#9a7a62', roughness: 0.7}),
+  shutter: new THREE.MeshStandardMaterial({map: tiled(woodMap, 4), color: '#8a6450', roughness: 0.7}),
   door: new THREE.MeshStandardMaterial({map: doorTex.map, emissiveMap: doorTex.emis, emissive: '#000', roughness: 0.55}),
-  gdoor2: new THREE.MeshStandardMaterial({map: gdoor2.map, emissiveMap: gdoor2.emis, emissive: '#000', roughness: 0.6, metalness: 0.15}),
-  gdoor3: new THREE.MeshStandardMaterial({map: gdoor3.map, emissiveMap: gdoor3.emis, emissive: '#000', roughness: 0.6, metalness: 0.15}),
+  gdoor2: new THREE.MeshStandardMaterial({map: gdoor2.map, emissiveMap: gdoor2.emis, emissive: '#000', roughness: 0.55, metalness: 0.0}),
+  gdoor3: new THREE.MeshStandardMaterial({map: gdoor3.map, emissiveMap: gdoor3.emis, emissive: '#000', roughness: 0.55, metalness: 0.0}),
   concrete: new THREE.MeshStandardMaterial({map: tiled(concreteMap, 10), roughness: 0.92}),
   walk: new THREE.MeshStandardMaterial({map: tiled(concreteMap, 4), roughness: 0.92}),
   asphalt: new THREE.MeshStandardMaterial({map: tiled(asphaltMap, 6), roughness: 0.95}),
@@ -406,24 +422,34 @@ const PITCH = 7 / 12; // hip pitch (render reads ~7:12)
 const OV = 1.6;       // eave overhang
 const PL3 = 9.6;
 const CUT = 8.5;      // dollhouse wall cut height
+// Plan 7040 (11/16/2026) key lines, feet. x from bedroom-3 west wall, y back from bedroom-3 front wall.
+const EG = 55.78, E3 = 67.58;      // east wall of 2-car garage block / east wall of optional 3rd bay (overall 67'-7")
+const BK = 64.6, FXB = 57.7, FXK = 69.8, PAT = 76.6; // main rear wall, flex front, flex rear, patio outer edge (overall depth 76'-7")
+const PBX = -0.96;                 // primary bedroom west wall juts 11½" past bath/bedroom 3
+const BED2F = 4.0;                 // bedroom 2 front wall (bedroom 3 projects 4'-0")
+const PIERF = 8.8, DG = 10.3;      // 2-car garage pier face / door wall
+const P3F = 11.9, D3 = 13.35;      // 3rd bay pier face / door wall (recessed 3' behind 2-car)
+const GB = 34.2, B3B = 37.4, SR = 40.3; // garage back wall, 3rd bay back wall, service-row / great-room south wall
+const GCX = (34.5 + (EG - 2.8)) / 2; // 2-car garage door centre (18'-0" x 8'-0")
 
 // Wall masses (plan dims from sheet 2, 11/9/2026). Garage setbacks re-measured in v13 at 1/8" = 1'-0".
-B(0, 12.81, 0, 22, 0, PL, M.stucco, mass);            // Bedroom 3 wing (projects 3' past Bedroom 2)
-B(0, 24.0, 3, 55.4, 0, PL, M.stucco, mass);           // Bedroom 2 / bath / primary suite wing
-B(16.5, 41, 9.7, 62.1, 0, PL, M.stucco, mass);        // entry / gallery / great room core
-B(31.7, 55, 9.0, 62.1, 0, PL, M.stucco, mass);        // 2-car garage + mud/pantry/kitchen/dining
-B(3.83, 16.8, 55.4, 67.4, 0, PL, M.stucco, mass);     // Flex / retreat
-for (const [a, b] of [[31.7, 34.3], [52.4, 55]]) B(a, b, 7.4, 9.0, 0, PL, M.stucco, mass);
-for (const [a, b] of [[31.7, 34.3], [52.4, 55]]) B(a - 0.08, b + 0.08, 7.32, 9.08, 0, 1.3, M.base, house);
-B(34.3, 52.4, 8.82, 9.0, PL - 1.6, PL - 0.7, M.trimStucco, house); // header band over garage door
-{ const g = new THREE.PlaneGeometry(16, 8); g.translate(W(43.5), 4, Zp(9.0) + 0.04); add(g, M.gdoor2, house, false); }
-{ const g = new THREE.BoxGeometry(16.6, 0.3, 0.2); g.translate(W(43.5), 8.15, Zp(9.0) + 0.1); add(planarUV(g), M.trimStucco, house); }
+B(0, 12.81, 0, 24, 0, PL, M.stucco, mass);            // Bedroom 3 wing (projects 4' past Bedroom 2)
+B(0, 24.0, BED2F, SR, 0, PL, M.stucco, mass);          // Bedroom 2 / bath wing
+B(PBX, 24.0, SR, FXB, 0, PL, M.stucco, mass);          // primary suite (juts 11½" west)
+B(16.5, 31.8, 9.7, BK, 0, PL, M.stucco, mass); B(31.7, 41, DG, BK, 0, PL, M.stucco, mass);        // entry / gallery / great room core
+B(31.7, EG, DG, BK, 0, PL, M.stucco, mass);        // 2-car garage + mud/pantry/kitchen/dining
+B(3.7, 16.8, FXB, FXK, 0, PL, M.stucco, mass);     // Flex / retreat
+for (const [a, b] of [[31.7, 34.5], [EG - 2.8, EG]]) B(a, b, PIERF, DG, 0, PL, M.stucco, mass);
+for (const [a, b] of [[31.7, 34.5], [EG - 2.8, EG]]) B(a - 0.08, b + 0.08, PIERF - 0.08, DG + 0.08, 0, 1.3, M.base, house);
+B(34.5, EG - 2.8, DG - 0.18, DG, PL - 1.6, PL - 0.7, M.trimStucco, house); // header band over garage door
+{ const g = new THREE.PlaneGeometry(18, 8); g.translate(W(GCX), 4, Zp(DG) + 0.04); add(g, M.gdoor2, house, false); }
+{ const g = new THREE.BoxGeometry(18.6, 0.3, 0.2); g.translate(W(GCX), 8.15, Zp(DG) + 0.1); add(planarUV(g), M.trimStucco, house); }
 // 3rd bay (optional on plan; shown in render)
-B(55, 67, 12, 36, 0, PL3, M.stucco, massB3);
-for (const [a, b] of [[55, 56.6], [65.4, 67]]) B(a, b, 10.4, 12, 0, PL3, M.stucco, massB3);
-for (const [a, b] of [[55, 56.6], [65.4, 67]]) B(a - 0.08, b + 0.08, 10.32, 12.08, 0, 1.3, M.base, bay3);
-B(56.6, 65.4, 11.82, 12, PL3 - 1.5, PL3 - 0.7, M.trimStucco, bay3);
-{ const g = new THREE.PlaneGeometry(8, 7); g.translate(W(61), 3.5, Zp(12) + 0.04); add(g, M.gdoor3, bay3, false); }
+B(EG, E3, D3, B3B, 0, PL3, M.stucco, massB3);
+for (const [a, b] of [[EG, EG + 1.6], [E3 - 1.6, E3]]) B(a, b, P3F, D3, 0, PL3, M.stucco, massB3);
+for (const [a, b] of [[EG, EG + 1.6], [E3 - 1.6, E3]]) B(a - 0.08, b + 0.08, P3F - 0.08, D3 + 0.08, 0, 1.3, M.base, bay3);
+B(EG + 1.6, E3 - 1.6, D3 - 0.18, D3, PL3 - 1.5, PL3 - 0.7, M.trimStucco, bay3);
+{ const g = new THREE.PlaneGeometry(8, 7); g.translate(W((EG + E3) / 2), 3.5, Zp(D3) + 0.04); add(g, M.gdoor3, bay3, false); }
 
 // Entry tower: arched porch opening, 14' porch ceiling, roof eave ~15.8'
 const TX0 = 23.0, TX1 = 33.5, TY0 = 1.0, TH = 15.8; // tower face ~1' proud of plan reading so the main eave dies into it as in the render
@@ -451,54 +477,57 @@ const DOORY = 9.7; // front door wall (entry), from plan
   const fr = (sx, sy, px, py) => { const g2 = new THREE.BoxGeometry(sx, sy, 0.25); g2.translate(W(28.25) + px, py, Zp(DOORY) + 0.12); add(g2, M.doorTrim, house); };
   fr(0.3, 8.3, -1.9, 4.6); fr(0.3, 8.3, 1.9, 4.6); fr(4.1, 0.3, 0, 8.6);
   sconce(house, 28.25, TY0, 12.2, 0.0, 1.35);   // lantern centered above the arch
+  { const og = new THREE.Group(); og.position.set(W(28.25), 13.4, Zp(TY0) + 0.08); house.add(og);
+    for (const [sx, sy] of [[0.13, 1.9], [1.2, 0.13]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, 0.1), M.lamp); m.castShadow = true; og.add(m); }
+    for (const [px, py] of [[0, 0.95], [0, -0.95], [0.6, 0], [-0.6, 0]]) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), M.lamp); m.position.set(px, py, 0.02); m.scale.set(1, 1, 0.5); og.add(m); } } // wrought-iron ornament on the tower face
   sconce(house, 28.25 - 4.15, TY0, 7.6, 0.0, 1);  // flanking sconces on the tower piers, as in the render
   sconce(house, 28.25 + 4.15, TY0, 7.6, 0.0, 1);
 }
-sconce(house, 54.0, 7.4, 7.6, 0, 1);
-sconce(bay3, 66.2, 10.4, 7.2, 0, 1);
+sconce(house, EG - 1.4, PIERF, 7.6, 0, 1);
+sconce(bay3, E3 - 0.8, P3F, 7.2, 0, 1);
 
 // Windows — positions measured on the 11/9 sheet (1/8" = 1'-0").
 const WIN = [
   {x: 6.4, y: 0, sill: 2.4, w: 3.0, h: 6.3, cols: 2, rows: 3, shutters: true},     // Bedroom 3 (3/0x6/0) with shutters
-  {x: 18.8, y: 3, sill: 2.0, w: 6.0, h: 7.0, cols: 3, rows: 1, transom: 0.74},     // Bedroom 2: pair of 3/0x7/0
+  {x: 18.8, y: BED2F, sill: 2.0, w: 6.0, h: 7.0, cols: 3, rows: 1, transom: 0.74},     // Bedroom 2: pair of 3/0x7/0
   {x: 0, y: 19.4, rotY: -Math.PI / 2, sill: 4.5, w: 2.5, h: 4, cols: 2, rows: 2},  // Bath 2 (2/6x4/0)
   {x: 0, y: 30.8, rotY: -Math.PI / 2, sill: 3.5, w: 4, h: 5, cols: 2, rows: 2},    // Primary bath (4/0x5/0)
-  {x: 0, y: 41.5, rotY: -Math.PI / 2, sill: 2.0, w: 3, h: 7, cols: 2, rows: 2},    // Primary bedroom
-  {x: 0, y: 47.3, rotY: -Math.PI / 2, sill: 6.5, w: 6, h: 2, cols: 3, rows: 1},    // Primary bedroom transom (6/0x2/0) over bed
-  {x: 0, y: 53.0, rotY: -Math.PI / 2, sill: 2.0, w: 3, h: 7, cols: 2, rows: 2},
-  {x: 3.83, y: 63.7, rotY: -Math.PI / 2, sill: 2.0, w: 3, h: 7, cols: 2, rows: 2}, // Flex side
-  {x: 55, y: 54.0, rotY: Math.PI / 2, sill: 2.0, w: 3, h: 7, cols: 2, rows: 2},    // Dining side
-  {x: 55, y: 58.0, rotY: Math.PI / 2, sill: 2.0, w: 3, h: 7, cols: 2, rows: 2},
-  {x: 16.8, y: 64.65, rotY: Math.PI / 2, sill: 0.05, w: 2.67, h: 6.67, cols: 1, rows: 1, door: true}, // Flex -> patio door 2/8x6/8
-  ...[6.6, 10.5, 14.3].map(x => ({x, y: 67.4, rotY: Math.PI, sill: 2.0, w: 3, h: 7, cols: 2, rows: 2})),  // Flex rear
-  {x: 21.3, y: 62.1, rotY: Math.PI, sill: 2.0, w: 3, h: 7, cols: 2, rows: 2},
-  {x: 28.8, y: 62.1, rotY: Math.PI, sill: 0.3, w: 10, h: 8, cols: 4, rows: 1, door: true}, // 10/0x8/0 slider
-  {x: 36.3, y: 62.1, rotY: Math.PI, sill: 2.0, w: 3, h: 7, cols: 2, rows: 2},
-  ...[42.9, 47.4, 51.9].map(x => ({x, y: 62.1, rotY: Math.PI, sill: 2.0, w: 3, h: 7, cols: 2, rows: 2})),
+  {x: PBX, y: 42.8, rotY: -Math.PI / 2, sill: 2.0, w: 3, h: 7, cols: 2, rows: 2},    // Primary bedroom (3/0x7/0, 6/0 centre, 3/0x7/0)
+  {x: PBX, y: 49.1, rotY: -Math.PI / 2, sill: 6.5, w: 6, h: 2, cols: 3, rows: 1},    // Primary bedroom transom (6/0x2/0) over bed
+  {x: PBX, y: 55.4, rotY: -Math.PI / 2, sill: 2.0, w: 3, h: 7, cols: 2, rows: 2},
+  {x: 3.7, y: 63.8, rotY: -Math.PI / 2, sill: 2.0, w: 3, h: 7, cols: 2, rows: 2}, // Flex side
+  {x: EG, y: 56.6, rotY: Math.PI / 2, sill: 2.0, w: 3, h: 7, cols: 2, rows: 2},    // Dining side
+  {x: EG, y: 60.6, rotY: Math.PI / 2, sill: 2.0, w: 3, h: 7, cols: 2, rows: 2},
+  {x: 16.8, y: 67.2, rotY: Math.PI / 2, sill: 0.05, w: 2.67, h: 6.67, cols: 1, rows: 1, door: true}, // Flex -> patio door 2/8x6/8
+  ...[6.4, 10.0, 13.8].map(x => ({x, y: FXK, rotY: Math.PI, sill: 2.0, w: 3, h: 7, cols: 2, rows: 2})),  // Flex rear
+  {x: 22.6, y: BK, rotY: Math.PI, sill: 2.0, w: 3, h: 7, cols: 2, rows: 2},
+  {x: 28.6, y: BK, rotY: Math.PI, sill: 0.3, w: 10, h: 8, cols: 4, rows: 1, door: true}, // 10/0x8/0 slider
+  {x: 36.1, y: BK, rotY: Math.PI, sill: 2.0, w: 3, h: 7, cols: 2, rows: 2},
+  ...[42.6, 47.1, 51.6].map(x => ({x, y: BK, rotY: Math.PI, sill: 2.0, w: 3, h: 7, cols: 2, rows: 2})),
 ];
 for (const w of WIN) windowAt(house, w);
 const opening = (w) => ({a: (w.rotY ? Math.abs(w.rotY) === Math.PI ? w.x : w.y : w.x) - w.w / 2 - 0.1, b: (w.rotY ? Math.abs(w.rotY) === Math.PI ? w.x : w.y : w.x) + w.w / 2 + 0.1, sill: w.sill, head: w.sill + w.h});
 const opensOn = (test) => WIN.filter(test).map(opening);
 
 // Covered patio (21'-2" between columns, vaulted) with stucco columns
-B(16.5, 41, 62.1, 73, 0, 0.35, M.walk, house);
-for (const xa of [16.5, 39.33]) { B(xa, xa + 1.67, 71.33, 73, 0, PL, M.stucco, mass); B(xa - 0.08, xa + 1.75, 71.25, 73.08, 0, 1.3, M.base, house); }
-B(16.5, 41, 71.33, 73, PL - 1.2, PL, M.stucco, mass); // beam
+B(16.5, 41, BK, PAT, 0, 0.35, M.walk, house);
+for (const xa of [16.5, 39.33]) { B(xa, xa + 1.67, PAT - 1.67, PAT, 0, PL, M.stucco, mass); B(xa - 0.08, xa + 1.75, PAT - 1.75, PAT + 0.08, 0, 1.3, M.base, house); }
+B(16.5, 41, PAT - 1.67, PAT, PL - 1.2, PL, M.stucco, mass); // beam
 
 // ---------- roofs ----------
 const R = {};
-R.main = hipRoof(0, 41, 3, 62.1, PL, PITCH, OV, roofG, {maxTop: 18.6, ovF: 1.25});
-R.bed3 = hipRoof(0, 12.81, 0, 22, PL, PITCH, OV, roofG);
-R.right = hipRoof(31.7, 55, 7.4, 62.1, PL, PITCH, OV, roofG, {maxTop: 15.0});
-R.flex = hipRoof(3.83, 16.8, 55.4, 67.4, PL, PITCH, OV, roofG);
-R.patio = hipRoof(16.5, 41, 60, 73, PL, PITCH * 0.7, OV, roofG);
+R.main = hipRoof(-0.5, 41, BED2F, BK, PL, PITCH, OV, roofG, {maxTop: 18.6, ovF: 1.25});
+R.bed3 = hipRoof(0, 12.81, 0, 24, PL, PITCH, OV, roofG);
+R.right = hipRoof(31.7, EG, PIERF, BK, PL, PITCH, OV, roofG, {maxTop: 15.0});
+R.flex = hipRoof(3.7, 16.8, FXB, FXK, PL, PITCH, OV, roofG);
+R.patio = hipRoof(16.5, 41, BK - 2.4, PAT, PL, PITCH * 0.7, OV, roofG);
 R.tower = hipRoof(TX0, TX1, TY0, 12, TH, 4.5 / 12, 2.2, roofG, {fascia: 1.1});
-R.bay3 = hipRoof(55, 67, 10.4, 36, PL3, PITCH, OV, roofB3);
+R.bay3 = hipRoof(EG, E3, P3F, B3B, PL3, PITCH, OV, roofB3);
 eaveDetail(0.6, 12.2, 0, PL, OV, R.bed3.fh, roofG);
-eaveDetail(13.4, 23.2, 3, PL, 1.25, R.main.fh, roofG, {spacing: 3.4});
+eaveDetail(13.4, 23.2, BED2F, PL, 1.25, R.main.fh, roofG, {spacing: 3.4});
 eaveDetail(TX0 + 0.3, TX1 - 0.3, TY0, TH, 2.2, R.tower.fh, roofG, {spacing: 3.3, washH: 6});
-eaveDetail(34.6, 54.6, 7.4, PL, OV, R.right.fh, roofG, {spacing: 4.0, washH: 1.9});
-eaveDetail(55.4, 66.6, 10.4, PL3, OV, R.bay3.fh, roofB3, {spacing: 3.7, washH: 1.4});
+eaveDetail(34.8, EG - 1.2, PIERF, PL, OV, R.right.fh, roofG, {spacing: 4.0, washH: 1.9});
+eaveDetail(EG + 0.4, E3 - 0.4, P3F, PL3, OV, R.bay3.fh, roofB3, {spacing: 3.7, washH: 1.4});
 
 // ---------- dollhouse cutaway (roof-off) ----------
 // Geometry is accumulated per material and merged into a handful of meshes so phones stay fast.
@@ -542,60 +571,62 @@ function inW(axis, c, a0, a1, gaps = [], t = 0.42) {
 const onWall = (axis, c) => (w) => axis === 'x' ? (Math.abs(w.y - c) < 0.05 && (!w.rotY || Math.abs(w.rotY) === Math.PI)) : (Math.abs(w.x - c) < 0.05 && Math.abs(Math.abs(w.rotY || 0) - Math.PI / 2) < 0.01);
 // --- exterior shell (outer faces match the massing above) ---
 exWall('x', 0, 0, 12.8, -1, opensOn(onWall('x', 0)));
-exWall('y', 12.8, 0, 3.0, +1);
-exWall('x', 3.0, 12.8, 24.75, -1, opensOn(onWall('x', 3)));
+exWall('y', 12.8, 0, BED2F, +1);
+exWall('x', BED2F, 12.8, 24.75, -1, opensOn(onWall('x', BED2F)));
 for (const [a, b] of [[TX0, 25.25], [31.25, TX1]]) SB(a, b, TY0, TY0 + 1, 0, TH, M.stucco);
 SB(25.25, 31.25, TY0, TY0 + 1, 9.2, TH, M.stucco);
-SB(TX0, TX0 + 0.85, TY0 + 1, 3.0, 0, TH, M.stucco); SB(TX1 - 0.85, TX1, TY0 + 1, 7.4, 0, TH, M.stucco);
-exWall('y', 24.75, 3.0, DOORY, +1);
+SB(TX0, TX0 + 0.85, TY0 + 1, BED2F, 0, TH, M.stucco); SB(TX1 - 0.85, TX1, TY0 + 1, PIERF, 0, TH, M.stucco);
+exWall('y', 24.75, BED2F, DOORY, +1);
 exWall('x', DOORY, 24.75, 31.7, -1, [{a: 26.5, b: 30.0, sill: 0, head: 8.45}]);
-exWall('y', 31.7, 7.4, DOORY, -1);
-for (const [a, b] of [[31.7, 34.3], [52.4, 55]]) SB(a, b, 7.4, 9.0, 0, PL, M.stucco);
-SB(34.3, 35.5, 9.0, 9.5, 0, PL, M.paint); SB(51.5, 52.4, 9.0, 9.5, 0, PL, M.paint); SB(35.5, 51.5, 9.0, 9.5, 8.0, PL, M.paint);
-exWall('y', 55, 9.0, 33.4, +1, [], PL, cutB2);                         // 2-car only: right garage wall
-exWall('y', 55, 9.0, 10.4, +1, [], PL, cutB3);                          // 3-car: short return to the 3rd-bay pilaster
-for (const [a, b] of [[55, 56.6], [65.4, 67]]) SB(a, b, 10.4, 12, 0, PL3, M.stucco, cutB3);
-SB(56.6, 57, 12, 12.5, 0, PL3, M.paint, cutB3); SB(65, 65.4, 12, 12.5, 0, PL3, M.paint, cutB3); SB(57, 65, 12, 12.5, 7.0, PL3, M.paint, cutB3);
-exWall('y', 67, 12, 36, +1, [], PL3, cutB3);
-exWall('x', 36, 55, 67, +1, [], PL3, cutB3);
-exWall('y', 55, 33.4, 62.1, +1, opensOn(onWall('y', 55)));
-exWall('x', 62.1, 16.8, 55, +1, opensOn(onWall('x', 62.1)));
-exWall('y', 16.8, 62.1, 67.4, +1, opensOn(onWall('y', 16.8)));
-exWall('x', 67.4, 3.83, 16.8, +1, opensOn(onWall('x', 67.4)));
-exWall('y', 3.83, 55.5, 67.4, -1, opensOn(onWall('y', 3.83)));
-exWall('x', 55.5, 0, 3.83, +1);
-exWall('y', 0, 0, 55.5, -1, opensOn(onWall('y', 0)));
-for (const xa of [16.5, 39.33]) SB(xa, xa + 1.67, 71.33, 73, 0, PL, M.stucco);
-// --- interior partitions (centerlines measured on the 11/9 sheet; gaps = door openings) ---
-inW('y', 12.8, 3.0, 15.5);                          // Bedroom 3 | Bedroom 2
+exWall('y', 31.7, PIERF, DOORY, -1);
+for (const [a, b] of [[31.7, 34.5], [EG - 2.8, EG]]) SB(a, b, PIERF, DG, 0, PL, M.stucco);
+SB(34.5, EG - 2.8, DG, DG + 0.5, 8.0, PL, M.paint);
+exWall('y', EG, DG, GB, +1, [], PL, cutB2);                         // 2-car only: right garage wall
+exWall('y', EG, DG, P3F, +1, [], PL, cutB3);                          // 3-car: short return to the 3rd-bay pilaster
+for (const [a, b] of [[EG, EG + 1.6], [E3 - 1.6, E3]]) SB(a, b, P3F, D3, 0, PL3, M.stucco, cutB3);
+SB(EG + 1.6, E3 - 1.6, D3, D3 + 0.5, 7.0, PL3, M.paint, cutB3);
+exWall('y', E3, D3, B3B, +1, [], PL3, cutB3);
+exWall('x', B3B, EG, E3, +1, [], PL3, cutB3);
+exWall('y', EG, GB, BK, +1, opensOn(onWall('y', EG)));
+exWall('x', BK, 16.8, EG, +1, opensOn(onWall('x', BK)));
+exWall('y', 16.8, BK, FXK, +1, opensOn(onWall('y', 16.8)));
+exWall('x', FXK, 3.7, 16.8, +1, opensOn(onWall('x', FXK)));
+exWall('y', 3.7, FXB, FXK, -1, opensOn(onWall('y', 3.7)));
+exWall('x', FXB, PBX, 3.7, +1);
+exWall('y', 0, 0, SR, -1, opensOn(onWall('y', 0)));
+exWall('y', PBX, SR, FXB, -1, opensOn(onWall('y', PBX)));
+exWall('x', SR, PBX, 0, -1);
+for (const xa of [16.5, 39.33]) SB(xa, xa + 1.67, PAT - 1.67, PAT, 0, PL, M.stucco);
+// --- interior partitions (centerlines read from the 11/16 sheet; gaps = door openings) ---
+inW('y', 12.8, BED2F, 16.9);                       // Bedroom 3 | Bedroom 2
 inW('x', 12.4, 0.5, 12.8, [[3, 7], [10.1, 12.5]]);   // Bedroom 3 top: closet bifold + bedroom door
 inW('x', 15.3, 0.5, 9.4);                           // closet | bath 2
-inW('y', 9.4, 12.4, 24.4, [[19.6, 22.0]]);          // closet / bath 2 east wall, bath door off hall
-inW('x', 15.5, 12.8, 24.75, [[13.6, 16.2], [19.6, 23.6]]); // Bedroom 2 back wall: door + closet bifold
-inW('y', 18.6, 15.5, 18.5); inW('x', 18.5, 18.6, 24.75);   // Bedroom 2 closet
-inW('x', 22.6, 9.4, 24.75, [[16.6, 19.2], [20.4, 22.9]]);  // hall north wall: utility + linen
-inW('x', 24.4, 0.5, 9.4);                           // bath 2 | primary bath
-inW('y', 12.8, 22.6, 40, [[33.4, 35.9]]);           // utility & closet | primary bath (closet door)
-inW('x', 31.6, 12.8, 24.75, [[18.5, 21.0]]);        // utility | primary closet (optional door)
-inW('y', 24.75, DOORY, 40, [[18.5, 22.6]]);         // gallery west wall, opening to bedroom hall
-inW('y', 19.5, 22.6, 25.4); inW('x', 25.4, 19.5, 24.75);   // linen closet
-inW('y', 9.4, 22.6, 29.5); inW('x', 29.5, 9.4, 12.8, [[10, 12.3]]); // primary WC
-inW('x', 40, 0.5, 31.7, [[9.4, 12.0], [25.6, 31.1]]);      // primary bath/closet/gallery north wall
-inW('y', 17.55, 40, 55.5, [[40.6, 43.2]], 1.5);     // primary bedroom | great room (fireplace wall)
-inW('y', 16.8, 55.5, 62.1, [[59, 61.5]]);           // flex | great room (optional door)
-inW('x', 55.5, 3.83, 16.8, [[10, 15]]);             // primary bedroom | flex (optional 5/0 opening)
-inW('y', 31.95, DOORY, 33.4, [], 0.55);             // gallery | garage
-inW('x', 33.15, 31.7, 55, [[41.6, 44.3]], 0.5);     // garage | powder/mud/pantry (mud door)
-inW('x', 40, 31.7, 54.45, [[32.0, 34.6], [40.6, 44.1]]);   // service row | great room & kitchen
-inW('y', 34.9, 33.4, 40, [[37.0, 39.4]]);           // powder
-inW('y', 39.9, 33.4, 40);                           // powder | mud
-inW('y', 46.4, 33.4, 40, [[35.0, 37.5]]);           // mud | pantry
+inW('y', 9.4, 12.4, 24.0, [[20.4, 22.9]]);          // closet / bath 2 east wall, bath door off hall
+inW('x', 16.9, 12.8, 24.75, [[13.6, 16.2], [19.6, 23.6]]); // Bedroom 2 back wall: door + closet bifold
+inW('y', 18.6, 16.9, 19.9); inW('x', 19.9, 18.6, 24.75);   // Bedroom 2 closet
+inW('x', 24.0, 9.4, 24.75, [[16.6, 19.2], [20.4, 22.9]]);  // hall north wall: utility + linen
+inW('x', 24.0, 0.5, 9.4);                           // bath 2 | primary bath
+inW('y', 12.8, 24.0, SR, [[34.2, 36.7]]);           // utility & closet | primary bath (closet door)
+inW('x', 32.4, 12.8, 24.75, [[18.5, 21.0]]);        // utility | primary closet (optional door)
+inW('y', 24.75, DOORY, SR, [[19.9, 24.0]]);         // gallery west wall, opening to bedroom hall
+inW('y', 19.5, 24.0, 26.8); inW('x', 26.8, 19.5, 24.75);   // linen closet
+inW('y', 9.4, 24.0, 29.6); inW('x', 29.6, 9.4, 12.8, [[10, 12.3]]); // primary WC
+inW('x', SR, PBX + 0.3, 31.7, [[9.4, 12.0], [25.6, 31.1]]);      // primary bath/closet/gallery north wall
+inW('y', 17.55, SR, FXB, [[41.0, 43.6]], 1.5);     // primary bedroom | great room (fireplace wall)
+inW('y', 16.8, FXB, BK, [[61.4, 63.9]]);           // flex | great room (optional door)
+inW('x', FXB, 3.7, 16.8, [[10, 15]]);             // primary bedroom | flex (optional 5/0 opening)
+inW('y', 31.95, DOORY, GB - 0.2, [], 0.55);             // gallery | garage
+inW('x', GB - 0.2, 31.7, EG, [[41.6, 44.3]], 0.5);     // garage | powder/mud/pantry (mud door)
+inW('x', SR, 31.7, EG - 0.55, [[32.0, 34.6], [40.6, 44.1]]);   // service row | great room & kitchen
+inW('y', 34.9, GB - 0.2, SR, [[37.2, 39.6]]);           // powder
+inW('y', 39.9, GB - 0.2, SR);                           // powder | mud
+inW('y', 46.4, GB - 0.2, SR, [[35.4, 37.9]]);           // mud | pantry
 // --- floors ---
 const FL = (x0, x1, y0, y1, mat, grp = cutMain) => { const g = new THREE.PlaneGeometry(x1 - x0, y1 - y0); g.rotateX(-Math.PI / 2); g.translate(W((x0 + x1) / 2), 0.06, Zp((y0 + y1) / 2)); acc(grp, mat, g); };
-for (const r of [[0, 12.8, 0, 12.4], [0, 9.4, 12.4, 15.3], [12.8, 24.75, 3, 15.5], [9.4, 12.8, 12.4, 18.5], [12.8, 24.75, 15.5, 18.5], [9.4, 24.75, 18.5, 22.6],
-  [12.8, 24.75, 31.6, 40], [24.75, 31.7, DOORY, 40], [0, 16.8, 40, 55.5], [3.83, 16.8, 55.5, 67.4], [16.8, 55, 40, 62.1], [31.7, 34.9, 33.4, 40]]) FL(...r, M.wood);
-for (const r of [[0, 9.4, 15.3, 24.4], [9.4, 12.8, 22.6, 24.4], [12.8, 24.75, 22.6, 31.6], [0, 12.8, 24.4, 40], [34.9, 39.9, 33.4, 40], [39.9, 46.4, 33.4, 40], [46.4, 55, 33.4, 40]]) FL(...r, M.tile);
-FL(31.7, 55, 9.0, 33.4, M.garageFloor); FL(34.3, 52.4, 7.4, 9.0, M.garageFloor); FL(55, 67, 12, 36, M.garageFloor, cutB3);
+for (const r of [[0, 12.8, 0, 12.4], [0, 9.4, 12.4, 15.3], [12.8, 24.75, BED2F, 16.9], [9.4, 12.8, 12.4, 19.9], [12.8, 24.75, 16.9, 19.9], [9.4, 24.75, 19.9, 24.0],
+  [12.8, 24.75, 32.4, SR], [24.75, 31.7, DOORY, SR], [PBX, 16.8, SR, FXB], [3.7, 16.8, FXB, FXK], [16.8, EG, SR, BK], [31.7, 34.9, GB, SR]]) FL(...r, M.wood);
+for (const r of [[0, 9.4, 15.3, 24.0], [12.8, 24.75, 24.0, 32.4], [0, 12.8, 24.0, SR], [34.9, 39.9, GB, SR], [39.9, 46.4, GB, SR], [46.4, EG, GB, SR]]) FL(...r, M.tile);
+FL(31.7, EG, DG, GB, M.garageFloor); FL(34.5, EG - 2.8, PIERF, DG, M.garageFloor); FL(EG, E3, D3, B3B, M.garageFloor, cutB3);
 // --- furniture (simple, low-poly) ---
 const F = (x0, x1, y0, y1, h0, h1, mat, grp = cutMain) => acc(grp, mat, boxGeo(x0, x1, y0, y1, h0, h1));
 function bedX(x0, yc, len, wid, faceRight = true) { // headboard at x0, bed extends +x
@@ -634,45 +665,45 @@ function toilet(xc, yc, rotX = false) { if (rotX) { F(xc - 0.9, xc - 0.5, yc - 0
 bedX(0.55, 6.6, 6.9, 5.0); rug(2.5, 9.5, 3.2, 10.0); F(11.1, 12.55, 2.0, 6.5, 0, 2.8, M.woodDark);
 F(0.6, 9.0, 13.9, 15.05, 0, 7, M.shelf);   // closet shelving
 // Bedroom 2: queen on the porch-side wall
-bedXrev(24.2, 9.4, 6.9, 5.0); rug(15.5, 22.2, 6.0, 12.8); F(13.05, 14.4, 6.5, 12.0, 0, 2.8, M.woodDark);
-F(19.0, 24.4, 17.0, 18.25, 0, 7, M.shelf);
+bedXrev(24.2, 10.4, 6.9, 5.0); rug(15.5, 22.2, 7.0, 13.8); F(13.05, 14.4, 7.5, 13.0, 0, 2.8, M.woodDark);
+F(19.0, 24.4, 18.6, 19.8, 0, 7, M.shelf);
 // Bath 2: tub, double vanity, toilet
-F(0.6, 6.1, 15.55, 18.1, 0, 1.8, M.porcelain); F(1.6, 8.0, 22.35, 24.15, 0, 2.9, M.cabinet); F(1.55, 8.05, 22.3, 24.18, 2.9, 3.0, M.quartz);
+F(0.6, 6.1, 15.55, 18.1, 0, 1.8, M.porcelain); F(1.6, 8.0, 22.0, 23.8, 0, 2.9, M.cabinet); F(1.55, 8.05, 21.95, 23.83, 2.9, 3.0, M.quartz);
 toilet(7.9, 16.6, true);
 // Utility: washer/dryer + sink cabinets; linen shelving
 F(22.3, 24.45, 26.0, 28.1, 0, 3.3, M.porcelain); F(22.3, 24.45, 28.3, 30.4, 0, 3.3, M.porcelain); counter(13.05, 15.1, 25.2, 31.3);
-F(19.8, 24.5, 22.85, 24.0, 0, 7, M.shelf);
+F(19.8, 24.5, 25.4, 26.6, 0, 7, M.shelf);
 // Primary bath: walk-in shower (glass), freestanding tub, double vanity, WC
 F(0.6, 8.5, 29.15, 29.3, 0.1, 7, M.showerGlass); F(0.6, 2.2, 24.7, 29.1, 0, 1.5, M.quartz);
 F(0.9, 3.4, 30.4, 35.3, 0, 1.9, M.porcelain); F(1.2, 3.1, 30.9, 34.8, 1.6, 1.92, M.water);
-F(0.8, 5.0, 37.9, 39.75, 0, 2.9, M.cabinet); F(5.6, 9.3, 37.9, 39.75, 0, 2.9, M.cabinet); F(0.75, 9.35, 37.85, 39.78, 2.9, 3.0, M.quartz);
+F(0.8, 5.0, 38.4, 40.1, 0, 2.9, M.cabinet); F(5.6, 9.3, 38.4, 40.1, 0, 2.9, M.cabinet); F(0.75, 9.35, 38.35, 40.13, 2.9, 3.0, M.quartz);
 toilet(11.1, 25.6);
 // Primary closet: hanging/shelving both walls + center island
-F(13.05, 14.6, 32.0, 39.6, 0, 7, M.shelf); F(22.9, 24.5, 32.0, 39.6, 0, 7, M.shelf); counter(17.4, 20.2, 34.3, 37.6);
+F(13.05, 14.6, 32.8, 40.0, 0, 7, M.shelf); F(22.9, 24.5, 32.8, 40.0, 0, 7, M.shelf); counter(17.4, 20.2, 34.8, 38.1);
 // Primary bedroom: king centered under the 6/0x2/0 transom, bench, chair
-bedX(0.55, 47.3, 7.0, 6.6); F(7.8, 9.3, 44.5, 50.1, 0, 1.5, M.fabric); rug(3.0, 11.5, 43.0, 51.6); chair(13.8, 52.5, 2.6); F(13.8, 16.3, 41.0, 42.6, 0, 2.8, M.woodDark);
+bedX(-0.4, 49.1, 7.0, 6.6); F(7.2, 8.7, 46.3, 51.9, 0, 1.5, M.fabric); rug(2.0, 11.5, 44.8, 53.4); chair(13.8, 54.8, 2.6); F(13.8, 16.3, 41.6, 43.2, 0, 2.8, M.woodDark);
 // Flex / retreat: sofa + lounge chairs
-sofaY(4.4, 7.2, 58.5, 64.8, false); chair(12.8, 59.5, 2.6); chair(12.8, 63.6, 2.6); table(8.6, 10.8, 60.0, 63.3, 1.4); rug(5.5, 14.8, 57.6, 65.8);
+sofaY(4.4, 7.2, 60.8, 67.1, false); chair(12.8, 61.8, 2.6); chair(12.8, 65.9, 2.6); table(8.6, 10.8, 62.3, 65.6, 1.4); rug(5.5, 14.8, 59.9, 68.1);
 // Great room: 72" linear fireplace on the primary-bedroom wall, L-sofa facing it
-F(18.3, 19.1, 45.5, 55.6, 0, CUT + 0.2, M.stone); F(19.1, 19.16, 47.6, 53.6, 1.6, 3.0, M.firebox); F(19.1, 19.4, 45.6, 55.5, 0, 0.6, M.stone);
-sofaY(27.0, 29.9, 44.6, 56.0, true); sofaX(22.0, 27.0, 44.6, 47.5, false); table(22.6, 25.6, 48.8, 53.2, 1.35, M.woodDark, M.woodDark);
-chair(22.4, 58.8, 2.6); rug(20.6, 31.2, 43.6, 57.3);
-counter(34.7, 41.9, 40.25, 41.8);                  // dry bar along the service wall (per plan)
+F(18.3, 19.1, 47.9, 58.1, 0, CUT + 0.2, M.stone); F(19.1, 19.16, 50.0, 56.0, 1.6, 3.0, M.firebox); F(19.1, 19.4, 48.0, 58.0, 0, 0.6, M.stone);
+sofaY(27.0, 29.9, 47.6, 59.0, true); sofaX(22.0, 27.0, 47.6, 50.5, false); table(22.6, 25.6, 51.8, 56.2, 1.35, M.woodDark, M.woodDark);
+chair(22.4, 61.8, 2.6); rug(20.6, 31.2, 46.6, 60.3);
+counter(34.7, 41.9, 40.55, 42.1);                  // dry bar along the service wall (per plan)
 // Kitchen: perimeter run with range, refrigerator, island with sink + stools
-counter(48.4, 54.45, 40.25, 42.4); F(45.3, 48.3, 40.25, 42.7, 0, 7.0, M.metal);      // fridge
-counter(52.4, 54.45, 42.4, 51.3); F(52.45, 54.4, 45.4, 47.9, 3.0, 3.05, M.cooktop);   // range cooktop
-F(53.5, 54.45, 42.4, 51.3, 5.2, 8.0, M.cabinet);                                      // uppers
-counter(45.8, 48.9, 45.1, 51.4); F(45.3, 45.8, 45.1, 51.4, 2.87, 3.0, M.quartz); F(46.6, 48.1, 47.4, 49.1, 3.0, 3.02, M.metal);
-for (const yy of [46.3, 48.25, 50.2]) F(44.2, 45.0, yy - 0.4, yy + 0.4, 0, 2.5, M.woodDark);
+counter(48.4, EG - 0.33, 40.55, 42.65); F(45.3, 48.3, 40.55, 43.0, 0, 7.0, M.metal);      // fridge
+counter(EG - 2.05, EG - 0.33, 42.65, 54.6); F(EG - 1.95, EG - 0.38, 47.7, 50.2, 3.0, 3.05, M.cooktop);   // range cooktop
+F(EG - 1.2, EG - 0.33, 42.65, 54.6, 5.2, 8.0, M.cabinet);                                      // uppers
+counter(44.9, 47.9, 46.6, 53.9); F(44.4, 44.9, 46.6, 53.9, 2.87, 3.0, M.quartz); F(45.7, 47.2, 48.6, 50.4, 3.0, 3.02, M.metal);   // island 3'-0" x 7'-3" with sink
+for (const yy of [47.6, 50.2, 52.8]) F(43.2, 44.0, yy - 0.4, yy + 0.4, 0, 2.5, M.woodDark);
 // Dining: 8-seat table
-table(47.6, 51.2, 53.2, 60.6, 2.5); for (const yy of [54.4, 56.9, 59.4]) { chair(46.6, yy, 1.5, M.fabric); chair(52.2, yy, 1.5, M.fabric); }
+table(47.6, 51.2, 55.4, 62.8, 2.5); for (const yy of [56.6, 59.1, 61.6]) { chair(46.6, yy, 1.5, M.fabric); chair(52.2, yy, 1.5, M.fabric); }
 // Powder / mud / pantry
-F(35.3, 38.0, 38.9, 39.75, 0, 2.9, M.cabinet); toilet(38.8, 34.4); F(40.35, 45.9, 38.5, 39.75, 0, 7, M.cabinet); F(40.35, 45.9, 37.6, 38.5, 0, 1.5, M.woodDark);
-F(46.85, 54.4, 33.6, 34.9, 0, 7, M.shelf); F(53.1, 54.4, 34.9, 39.75, 0, 7, M.shelf); F(46.85, 48.1, 37.8, 39.75, 0, 7, M.shelf);
+F(35.3, 38.0, 39.3, 40.1, 0, 2.9, M.cabinet); toilet(38.8, 35.3); F(40.35, 45.9, 39.0, 40.1, 0, 7, M.cabinet); F(40.35, 45.9, 38.1, 39.0, 0, 1.5, M.woodDark);
+F(46.85, EG - 1.2, 34.3, 35.6, 0, 7, M.shelf); F(EG - 2.5, EG - 1.2, 35.6, 40.1, 0, 7, M.shelf); F(46.85, 48.1, 38.3, 40.1, 0, 7, M.shelf);
 // Entry console, patio seating
 F(25.2, 26.4, 11.5, 15.0, 0, 2.6, M.woodDark);
-sofaX(21.0, 28.0, 66.6, 69.4, true); chair(19.6, 64.6, 2.4, M.fabric); table(22.5, 26.5, 63.6, 65.4, 1.35, M.woodDark, M.woodDark); table(32.5, 37.5, 64.2, 68.2, 2.5);
-for (const [xx, yy] of [[31.6, 65.2], [31.6, 67.2], [38.4, 65.2], [38.4, 67.2]]) chair(xx, yy, 1.4, M.woodDark);
+sofaX(21.0, 28.0, 70.2, 73.0, true); chair(19.6, 68.2, 2.4, M.fabric); table(22.5, 26.5, 67.2, 69.0, 1.35, M.woodDark, M.woodDark); table(32.5, 37.5, 67.8, 71.8, 2.5);
+for (const [xx, yy] of [[31.6, 68.8], [31.6, 70.8], [38.4, 68.8], [38.4, 70.8]]) chair(xx, yy, 1.4, M.woodDark);
 // merge everything per (group, material)
 for (const {mat, geos, group} of ACC.values()) {
   const m = new THREE.Mesh(mergeGeometries(geos, false), mat); m.castShadow = mat !== M.cap && mat !== M.rug && mat !== M.water; m.receiveShadow = true; group.add(m);
@@ -680,11 +711,11 @@ for (const {mat, geos, group} of ACC.values()) {
 }
 // Room labels (HTML) — dims only where the sheet states them clearly.
 const ROOMS = [
-  ['Bedroom 3', 6.4, 9.5, `12'-9½" × 12'-0"`], ['Bedroom 2', 18.8, 6.0, `12'-2½" × 12'-3½"`], ['Bath 2', 4.7, 20.0], ['Utility', 17.5, 28.0],
-  ['Primary Bath', 6.0, 33.0], ['Primary Closet', 18.8, 33.0, '', 1], ['Primary Bedroom', 7.6, 53.2, `16'-10" wide`], ['Flex / Retreat', 10.3, 66.0, `13'-0" × 12'-0"`],
-  ['Great Room', 26.4, 59.6, `21'-1½" · vaulted`], ['Kitchen', 50.0, 43.8], ['Dining', 49.4, 61.0, `10'-11½" deep`], ['Powder', 37.4, 36.0, '', 1], ['Mud', 43.1, 35.4, '', 1], ['Pantry', 50.7, 37.0, '', 1],
-  ['Entry', 28.25, 13.0], ['Gallery', 28.25, 27.0, `12' ceiling`], ['Covered Porch', 28.25, 5.2], ['Covered Patio', 28.8, 71.0, `21'-2" between columns`],
-  ['2-Car Garage', 43.5, 21.0, `22'-11" × 24'-0"`], ['3rd Bay (optional)', 61.0, 24.0, `12'-3½" × 24'-0"`, 0, 'b3'],
+  ['Bedroom 3', 6.4, 9.5, `12'-9⅜" × 12'-6"`], ['Bedroom 2', 18.8, 10.4, `12'-2½" × 12'-5½"`], ['Bath 2', 4.7, 20.0], ['Utility', 17.5, 28.4],
+  ['Primary Bath', 6.0, 33.0, `12'-9½" × 10'-11½"`], ['Primary Closet', 18.8, 36.8, '', 1], ['Primary Bedroom', 7.6, 49.0, `18'-0" × 17'-2" · vaulted`], ['Flex / Retreat', 10.3, 63.8, `13'-0" × 12'-0"`],
+  ['Great Room', 26.4, 58.6, `21'-1½" · vaulted`], ['Kitchen', 50.4, 45.5], ['Dining', 50.0, 62.0, `16'-0" wide`], ['Powder', 36.2, 37.2, '', 1], ['Mud', 43.1, 36.8, '', 1], ['Pantry', 51.2, 37.3, '', 1],
+  ['Entry', 28.25, 13.0], ['Gallery', 28.25, 27.0, `12' ceiling`], ['Covered Porch', 28.25, 5.2], ['Covered Patio', 28.8, 70.6, `21'-2" between columns`],
+  ['2-Car Garage', 44.0, 22.0, `23'-8½" wide · 18' × 8' door`], ['3rd Bay (optional)', 61.7, 25.4, `11'-9½" × 24'-0"`, 0, 'b3'],
 ];
 const labelBox = document.createElement('div'); labelBox.id = 'roomlabels'; document.body.appendChild(labelBox);
 const LBL = ROOMS.map(([name, x, y, dims = '', small = 0, only]) => {
@@ -699,33 +730,62 @@ function flat(poly, y, mat, parent = site) {
   const s = new THREE.Shape(); poly.forEach(([x, yy], i) => i ? s.lineTo(W(x), -Zp(yy)) : s.moveTo(W(x), -Zp(yy)));
   const g = new THREE.ShapeGeometry(s, 8); g.rotateX(-Math.PI / 2); g.translate(0, y, 0); return add(planarUV(g), mat, parent, false);
 }
-const drive3 = flat([[33.6, 7.4], [55, 7.4], [55, 10.4], [67, 10.4], [67.5, -4], [70, -18], [74, -36], [40, -36], [38, -16], [33.6, -4]], 0.03, M.concrete);
-flat([[34.3, 7.3], [52.4, 7.3], [52.4, 9.05], [34.3, 9.05]], 0.035, M.concrete); flat([[56.6, 10.3], [65.4, 10.3], [65.4, 12.05], [56.6, 12.05]], 0.035, M.concrete, bay3);
-const drive2 = flat([[33.6, 7.4], [55, 7.4], [56, -4], [59, -18], [62, -36], [40, -36], [38, -16], [33.6, -4]], 0.03, M.concrete);
+const drive3 = flat([[33.6, PIERF], [EG, PIERF], [EG, P3F], [E3, P3F], [E3 + 0.5, -4], [70, -18], [74, -36], [40, -36], [38, -16], [33.6, -4]], 0.03, M.concrete);
+flat([[34.5, PIERF - 0.1], [EG - 2.8, PIERF - 0.1], [EG - 2.8, DG + 0.05], [34.5, DG + 0.05]], 0.035, M.concrete); flat([[EG + 1.6, P3F - 0.1], [E3 - 1.6, P3F - 0.1], [E3 - 1.6, D3 + 0.05], [EG + 1.6, D3 + 0.05]], 0.035, M.concrete, bay3);
+const drive2 = flat([[33.6, PIERF], [EG, PIERF], [EG + 1, -4], [59, -18], [62, -36], [40, -36], [38, -16], [33.6, -4]], 0.03, M.concrete);
 drive2.visible = false;
 flat([[24.6, 0.8], [31.4, 0.8], [31.4, -2.5], [24.6, -2.5]], 0.04, M.walk);   // landing at porch
 flat([[31.4, -0.6], [34.2, -0.6], [34.2, -2.5], [31.4, -2.5]], 0.04, M.walk);  // walk to driveway
 flat([[-200, -36], [250, -36], [250, -40], [-200, -40]], 0.04, M.walk);         // public sidewalk
 flat([[-200, -42], [250, -42], [250, -66], [-200, -66]], 0.02, M.asphalt);      // street
 // Planting beds with low clipped boxwoods (no trees, per request)
-flat([[-1, 0.4], [12.8, 0.4], [12.8, 2.9], [23.4, 2.9], [23.4, -0.5], [24.4, -0.5], [24.4, -3.6], [12.8, -3.6], [-1, -3.6]], 0.035, M.mulch);
-flat([[-1, -3.6], [-1, 21], [-4, 21], [-4, -3.6]], 0.035, M.mulch);
+flat([[-1, 0.4], [12.8, 0.4], [12.8, BED2F - 0.1], [23.4, BED2F - 0.1], [23.4, -0.5], [24.4, -0.5], [24.4, -3.6], [12.8, -3.6], [-1, -3.6]], 0.035, M.mulch);
+flat([[-1, -3.6], [-1, 24], [-4, 24], [-4, -3.6]], 0.035, M.mulch);
 {
-  const geo = new THREE.IcosahedronGeometry(1, 2);
-  const spots = [];
-  for (let x = 0.8; x < 24; x += 2.3) spots.push([x, -2.2, 0.7 + rnd() * 0.25]);
-  for (let y = 1; y < 20; y += 2.6) spots.push([-2.5, y, 0.7 + rnd() * 0.2]);
-  for (const x of [13.8, 15.6, 22.2]) spots.push([x, 1.6, 0.8]);
-  const im = new THREE.InstancedMesh(geo, M.shrub, spots.length); const mx = new THREE.Matrix4(), q = new THREE.Quaternion();
-  spots.forEach(([x, y, r], i) => { mx.compose(new THREE.Vector3(W(x), r * 0.75, Zp(y)), q.setFromEuler(new THREE.Euler(0, rnd() * 3, 0)), new THREE.Vector3(r, r * 0.85, r)); im.setMatrixAt(i, mx); });
-  im.castShadow = true; im.receiveShadow = true; site.add(im);
+  // Low foundation shrubs (the sheet-3 renders show clipped boxwood/hollies with white and pink blooms). Optional: ?shrubs=0
+  if (Q.get('shrubs') !== '0') {
+    const geo = new THREE.IcosahedronGeometry(1, 2);
+    const spots = [];
+    for (let x = 0.8; x < 24; x += 2.2) if (x < 12.2 || x > 14) spots.push([x, -2.0 - rnd() * 0.5, 0.7 + rnd() * 0.3]);
+    for (let y = 1; y < 24; y += 2.6) spots.push([-2.5, y, 0.7 + rnd() * 0.2]);
+    for (const x of [13.8, 15.4, 22.2]) spots.push([x, BED2F - 1.4, 0.8]);
+    for (const x of [34.4, 52.8]) spots.push([x, PIERF - 1.3, 0.75]);       // beds at the garage piers
+    spots.push([EG + 0.6, P3F - 1.3, 0.7], [E3 - 0.6, P3F - 1.3, 0.7]);
+    const im = new THREE.InstancedMesh(geo, M.shrub, spots.length); const mx = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
+    const greens = ['#3d6b2a', '#4a7a32', '#35602a', '#567f3a'];
+    spots.forEach(([x, y, r], i) => { mx.compose(new THREE.Vector3(W(x), r * 0.75, Zp(y)), q.setFromEuler(new THREE.Euler(0, rnd() * 3, 0)), new THREE.Vector3(r, r * 0.85, r)); im.setMatrixAt(i, mx); im.setColorAt(i, col.set(greens[i % 4])); });
+    im.castShadow = true; im.receiveShadow = true; site.add(im);
+    // blooms scattered on the upper surface of the shrubs
+    const bg = new THREE.IcosahedronGeometry(0.15, 0), blooms = [];
+    for (const [x, y, r] of spots) for (let k = 0; k < 9; k++) { const a = rnd() * 6.283, e = 0.2 + rnd() * 1.1; blooms.push([x + Math.cos(a) * Math.cos(e) * r * 0.95, r * 0.75 + Math.sin(e) * r * 0.82, y + Math.sin(a) * Math.cos(e) * r * 0.95]); }
+    const bm = new THREE.InstancedMesh(bg, new THREE.MeshStandardMaterial({color: '#ffffff', roughness: 0.8}), blooms.length);
+    const bc = ['#fbfaf4', '#fbfaf4', '#f6f0ee', '#e9b6c8', '#d9a0c0', '#fdf3c8'];
+    blooms.forEach(([x, h, y], i) => { mx.compose(new THREE.Vector3(W(x), h, Zp(y)), q.identity(), new THREE.Vector3(1, 0.8, 1).multiplyScalar(0.8 + rnd() * 0.7)); bm.setMatrixAt(i, mx); bm.setColorAt(i, col.set(bc[(rnd() * bc.length) | 0])); });
+    site.add(bm);
+    // two tall narrow evergreens flanking the bedroom-2 window (sheet 3 dusk render)
+    const cone = new THREE.InstancedMesh(new THREE.ConeGeometry(0.9, 4.6, 10), M.shrub, 3);
+    [[14.9, 1.1, 1], [22.6, 1.1, 1], [11.3, -1.2, 0.8]].forEach(([x, y, sc], i) => { mx.compose(new THREE.Vector3(W(x), 2.3 * sc, Zp(y)), q.identity(), new THREE.Vector3(sc, sc, sc)); cone.setMatrixAt(i, mx); cone.setColorAt(i, col.set('#2f5a2a')); });
+    cone.castShadow = true; site.add(cone);
+  }
+}
+// Black wrought-iron side fences along the lot lines, as in the sheet-3 renders (lot is 80' wide). Optional: ?fence=0
+if (Q.get('fence') !== '0') {
+  const fm = new THREE.MeshStandardMaterial({color: '#141516', roughness: 0.5, metalness: 0.4});
+  const mx = new THREE.Matrix4(), q = new THREE.Quaternion(), ps = [], len = 100, y0 = 2;
+  for (const fx of [-6, 74]) {
+    for (let y = y0; y <= y0 + len; y += 0.45) ps.push([fx, y]);
+  }
+  const pk = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 4.4, 0.07), fm, ps.length);
+  ps.forEach(([x, y], i) => { mx.compose(new THREE.Vector3(W(x), 2.2, Zp(y)), q.identity(), new THREE.Vector3(1, 1, 1)); pk.setMatrixAt(i, mx); });
+  pk.castShadow = true; site.add(pk);
+  for (const fx of [-6, 74]) for (const hh of [0.4, 2.0, 4.3]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, len), fm); r.position.set(W(fx), hh, Zp(y0 + len / 2)); site.add(r); }
 }
 // Soft contact shadow under the house (cheap ambient-occlusion stand-in)
 {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
   const sc = 256 / 100; g.translate(256 / 2 - 33.5 * sc, 256 / 2 - 36.5 * sc);
   g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 14; g.fillStyle = 'rgba(0,0,0,0.55)';
-  for (const [x0, x1, y0, y1] of [[0, 24, 0, 55.4], [16.5, 55, 2, 62.1], [3.83, 16.8, 55, 67.4], [55, 67, 10.4, 36]]) g.fillRect(x0 * sc, y0 * sc, (x1 - x0) * sc, (y1 - y0) * sc);
+  for (const [x0, x1, y0, y1] of [[0, 24, 0, SR], [PBX, 24, SR, FXB], [16.5, EG, 4, BK], [3.7, 16.8, FXB - 0.5, FXK], [EG, E3, P3F, B3B], [16.5, 41, BK, PAT]]) g.fillRect(x0 * sc, y0 * sc, (x1 - x0) * sc, (y1 - y0) * sc);
   const t = new THREE.CanvasTexture(c);
   const pg = new THREE.PlaneGeometry(100, 100); pg.rotateX(-Math.PI / 2); pg.translate(0, 0.05, 0);
   const m = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({map: t, transparent: true, depthWrite: false, opacity: 0.35})); m.renderOrder = 1; site.add(m);
@@ -800,9 +860,9 @@ function setBay3(on) {
 
 // ---------- views ----------
 const VIEWS = mobile ? {
-  threeq: [[-32, 12, 200], [4, 8, 10]], front: [[2, 9, 180], [2, 9, 18]], aerial: [[-120, 150, 170], [4, 0, 6]], rear: [[60, 16, -165], [0, 6, 4]], interior: [[-40, 178, 122], [5, 0, 5]], interiorR: [[75, 120, 120], [2, -2, 2]], top: [[0, 175, 0.01], [0, 0, 0]], plan: [[0, 250, 0.01], [0, 0, 0]]
+  threeq: [[-32, 12, 200], [4, 8, 10]], front: [[2, 9, 180], [2, 9, 18]], aerial: [[-120, 150, 170], [4, 0, 6]], rear: [[60, 16, -165], [0, 6, 4]], interior: [[-43, 178, 119], [2, 0, 2]], interiorR: [[75, 120, 120], [2, -2, 2]], top: [[0, 178, -1.4], [0, 0, -1.5]], plan: [[0, 250, -1.4], [0, 0, -1.5]]
 } : {
-  threeq: [[-22, 5.5, 100], [8, 8.5, 20]], front: [[2, 6, 104], [2, 9, 20]], aerial: [[-92, 98, 118], [4, 0, 6]], rear: [[40, 12, -92], [0, 6, 0]], interior: [[-46, 90, 82], [4, -4, 2]], interiorR: [[62, 62, 78], [2, -4, 4]], top: [[0, 118, 0.01], [0, 0, 0]], plan: [[0, 250, 0.01], [0, 0, 0]]
+  threeq: [[-22, 5.5, 100], [8, 8.5, 20]], front: [[2, 6, 104], [2, 9, 20]], aerial: [[-92, 98, 118], [4, 0, 6]], rear: [[40, 12, -92], [0, 6, 0]], interior: [[-46, 90, 82], [4, -4, 2]], interiorR: [[62, 62, 78], [2, -4, 4]], top: [[0, 142, 2.6], [0, 0, 2.5]], plan: [[0, 250, 2.6], [0, 0, 2.5]]
 };
 let tween = null;
 function view(name, instant = false) {
