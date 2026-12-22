@@ -279,17 +279,22 @@ footer{background:var(--navy);color:rgba(255,255,255,.78);margin-top:36px;paddin
           <div class="sec-label">Contact</div>
           <h2 class="sec-title">Start a Conversation</h2>
           <p>Whether you're a homebuyer, landowner, broker, or capital partner, we'd love to hear from you.</p>
+          <p>Or email us directly at <a href="mailto:info@assetcreationgroup.com" style="color:var(--gold);text-decoration:underline;text-underline-offset:3px">info@assetcreationgroup.com</a>.</p>
         </div>
-        <form class="contact-form" onsubmit="event.preventDefault();document.getElementById('fMsg').textContent='Preview only — form wiring will be connected once approved.';">
+        <form class="contact-form" id="contactForm">
+          <input type="hidden" name="access_key" value="227c1643-a50e-4459-8666-08001e8f9806">
+          <input type="hidden" name="subject" value="New Inquiry — Asset Creation Group">
+          <input type="hidden" name="from_name" value="Asset Creation Group Website">
+          <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off">
           <div class="form-row">
-            <div class="field"><label for="fn">Name</label><input id="fn" type="text" placeholder="Your full name"></div>
-            <div class="field"><label for="fe">Email</label><input id="fe" type="email" placeholder="you@example.com"></div>
+            <div class="field"><label for="fn">Name</label><input id="fn" name="name" type="text" placeholder="Your full name" required></div>
+            <div class="field"><label for="fe">Email</label><input id="fe" name="email" type="email" placeholder="you@example.com" required></div>
           </div>
           <div class="form-row">
-            <div class="field"><label for="fp">Phone (optional)</label><input id="fp" type="tel" placeholder="(555) 000-0000"></div>
+            <div class="field"><label for="fp">Phone (optional)</label><input id="fp" name="phone" type="tel" placeholder="(555) 000-0000"></div>
             <div class="field">
               <label for="ft">Inquiry Type</label>
-              <select id="ft">
+              <select id="ft" name="inquiry_type">
                 <option>Homebuyer</option>
                 <option>Land / Seller</option>
                 <option>Broker</option>
@@ -297,9 +302,9 @@ footer{background:var(--navy);color:rgba(255,255,255,.78);margin-top:36px;paddin
               </select>
             </div>
           </div>
-          <div class="field"><label for="fm">Message</label><textarea id="fm" placeholder="Tell us what you're looking for..."></textarea></div>
+          <div class="field"><label for="fm">Message</label><textarea id="fm" name="message" placeholder="Tell us what you're looking for..." required></textarea></div>
           <button class="btn btn-dark" type="submit">Send Inquiry</button>
-          <div id="fMsg" class="form-note">Preview form — not wired yet.</div>
+          <div id="fMsg" class="form-note" role="status" aria-live="polite"></div>
         </form>
       </div>
     </div>
@@ -318,5 +323,31 @@ footer{background:var(--navy);color:rgba(255,255,255,.78);margin-top:36px;paddin
     </div>
   </div>
 </footer>
+<script>
+(function(){
+  var form=document.getElementById('contactForm');if(!form)return;
+  var msg=document.getElementById('fMsg'),btn=form.querySelector('button[type="submit"]'),label=btn.textContent;
+  form.addEventListener('submit',async function(e){
+    e.preventDefault();
+    if(!form.reportValidity())return;
+    var fd=new FormData(form);
+    btn.disabled=true;btn.textContent='Sending…';msg.textContent='';
+    try{
+      var res=await fetch('https://api.web3forms.com/submit',{method:'POST',body:fd,headers:{'Accept':'application/json'}});
+      var data=await res.json().catch(function(){return {}});
+      if(res.ok&&data.success){
+        msg.textContent='Thank you — your inquiry has been sent. We\'ll be in touch shortly.';
+        form.reset();
+      }else{
+        msg.textContent='Something went wrong. Please try again or email us directly at info@assetcreationgroup.com.';
+      }
+    }catch(err){
+      msg.textContent='Something went wrong. Please try again or email us directly at info@assetcreationgroup.com.';
+    }finally{
+      btn.disabled=false;btn.textContent=label;
+    }
+  });
+})();
+</script>
 </body>
 </html>
